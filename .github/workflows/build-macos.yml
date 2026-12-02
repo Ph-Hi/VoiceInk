@@ -1,0 +1,46 @@
+name: Build VoiceInk macOS
+
+on:
+  workflow_dispatch: # 支持在网页端手动点击运行
+
+jobs:
+  build:
+    runs-on: macos-latest # 自动分配搭载最新 Xcode 和 Apple Silicon 的云端构建机
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Xcode and Swift version
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Install CMake
+        run: brew install cmake
+
+      - name: Build whisper.xcframework
+        run: make whisper
+
+      - name: Build VoiceInk.app (Ad-hoc signed)
+        run: |
+          xcodebuild -project VoiceInk.xcodeproj \
+            -scheme VoiceInk \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package VoiceInk.app into ZIP
+        run: |
+          cd build/Build/Products/Release
+          zip -r -y ../../../../VoiceInk-macOS.zip VoiceInk.app
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoiceInk-macOS
+          path: VoiceInk-macOS.zip
+          retention-days: 7
