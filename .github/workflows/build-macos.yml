@@ -22,11 +22,11 @@ jobs:
       - name: Build whisper.xcframework
         run: make whisper
 
-      - name: Build VoiceInk.app (Local Build)
+      - name: Build VoiceInk.app
         run: |
           xcodebuild -project VoiceInk.xcodeproj \
             -scheme VoiceInk \
-            -configuration Local \
+            -configuration Release \
             -derivedDataPath build \
             -skipMacroValidation \
             -skipPackagePluginValidation \
@@ -37,11 +37,11 @@ jobs:
 
       - name: Ad-hoc Sign VoiceInk.app
         run: |
-          codesign --force --deep --sign - build/Build/Products/Local/VoiceInk.app
+          codesign --force --deep --sign - build/Build/Products/Release/VoiceInk.app
 
       - name: Package VoiceInk.app into ZIP
         run: |
-          cd build/Build/Products/Local
+          cd build/Build/Products/Release
           zip -r -y ../../../../VoiceInk-macOS.zip VoiceInk.app
 
       - name: Upload Build Artifact
