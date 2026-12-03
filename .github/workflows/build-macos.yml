@@ -14,9 +14,7 @@ jobs:
       - name: Select latest Xcode
         run: |
           LATEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
-          echo "Selected: $LATEST_XCODE"
           sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
-          xcodebuild -version
 
       - name: Install CMake
         run: brew install cmake
@@ -28,11 +26,10 @@ jobs:
         run: |
           xcodebuild -project VoiceInk.xcodeproj \
             -scheme VoiceInk \
-            -configuration Release \
+            -configuration Local \
             -derivedDataPath build \
             -skipMacroValidation \
             -skipPackagePluginValidation \
-            SWIFT_ACTIVE_COMPILATION_CONDITIONS="LOCAL_BUILD" \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
@@ -40,11 +37,11 @@ jobs:
 
       - name: Ad-hoc Sign VoiceInk.app
         run: |
-          codesign --force --deep --sign - build/Build/Products/Release/VoiceInk.app
+          codesign --force --deep --sign - build/Build/Products/Local/VoiceInk.app
 
       - name: Package VoiceInk.app into ZIP
         run: |
-          cd build/Build/Products/Release
+          cd build/Build/Products/Local
           zip -r -y ../../../../VoiceInk-macOS.zip VoiceInk.app
 
       - name: Upload Build Artifact
