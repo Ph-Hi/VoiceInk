@@ -243,12 +243,7 @@ struct VoiceInkApp: App {
 
         let dictionarySchema = Schema([VocabularyWord.self, WordReplacement.self])
         // Dev shares the local stores but must never connect to CloudKit.
-        #if DEBUG || LOCAL_BUILD
-            let dictionaryCloudKit: ModelConfiguration.CloudKitDatabase = .none
-        #else
-            let dictionaryCloudKit: ModelConfiguration.CloudKitDatabase = .private(
-                "iCloud.com.prakashjoshipax.VoiceInk")
-        #endif
+        let dictionaryCloudKit: ModelConfiguration.CloudKitDatabase = .none
         let dictionaryConfig = ModelConfiguration(
             "dictionary",
             schema: dictionarySchema,
