@@ -24,7 +24,7 @@ jobs:
       - name: Build whisper.xcframework
         run: make whisper
 
-      - name: Build VoiceInk.app (Ad-hoc signed)
+      - name: Build VoiceInk.app (Local Build)
         run: |
           xcodebuild -project VoiceInk.xcodeproj \
             -scheme VoiceInk \
@@ -32,10 +32,15 @@ jobs:
             -derivedDataPath build \
             -skipMacroValidation \
             -skipPackagePluginValidation \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS="LOCAL_BUILD" \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             build
+
+      - name: Ad-hoc Sign VoiceInk.app
+        run: |
+          codesign --force --deep --sign - build/Build/Products/Release/VoiceInk.app
 
       - name: Package VoiceInk.app into ZIP
         run: |
