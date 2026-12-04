@@ -73,12 +73,8 @@ final class LicenseViewModel: ObservableObject {
         self.automaticallyRetriesStorage = automaticallyRetriesStorage
         self.automaticallyRefreshesTime = automaticallyRefreshesTime
 
-        #if LOCAL_BUILD
-            isPersistentStateAvailable = true
-            licenseState = .licensed
-        #else
-            loadPersistentState()
-        #endif
+        isPersistentStateAvailable = true
+        licenseState = .licensed
     }
 
     deinit {
@@ -146,11 +142,7 @@ final class LicenseViewModel: ObservableObject {
     }
 
     var hasVerifiedLicense: Bool {
-        #if LOCAL_BUILD
-            true
-        #else
-            isPersistentStateAvailable && storedLicenseKey != nil && licenseState == .licensed
-        #endif
+        true
     }
 
     var canUseApp: Bool {
@@ -458,29 +450,8 @@ final class LicenseViewModel: ObservableObject {
         }
     }
 
-    private func resolvedState(at date: Date) -> LicenseState {
-        #if LOCAL_BUILD
-            return .licensed
-        #endif
-
-        if storedLicenseKey != nil,
-            activationId != nil || !requiresActivation
-        {
-            return .licensed
-        }
-
-        guard let trialStartDate else {
-            return .unlicensed
-        }
-
-        let rawDays = Calendar.current.dateComponents([.day], from: trialStartDate, to: date).day ?? 0
-        let daysSinceTrialStart = max(0, rawDays)
-
-        if daysSinceTrialStart >= trialPeriodDays {
-            return .trialExpired
-        }
-
-        return .trial(daysRemaining: min(trialPeriodDays, trialPeriodDays - daysSinceTrialStart))
+    private func resolvedState(at _: Date) -> LicenseState {
+        .licensed
     }
 
     private func scheduleStorageRetryIfNeeded() {
