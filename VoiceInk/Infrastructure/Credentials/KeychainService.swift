@@ -2,7 +2,7 @@ import Foundation
 import Security
 import os
 
-/// Stores production credentials in the Data Protection Keychain and local-build credentials in a separate, non-syncing login Keychain namespace.
+/// Stores credentials in a separate, non-syncing login Keychain namespace.
 final class KeychainService {
     static let shared = KeychainService()
 
@@ -24,13 +24,9 @@ final class KeychainService {
     }
 
     private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "KeychainService")
-    #if LOCAL_BUILD
-        private let service = "com.prakashjoshipax.VoiceInk.Local"
-        private let defaults = UserDefaults.standard
-        private let legacyLocalPrefix = "LocalKeychain_"
-    #else
-        private let service = "com.prakashjoshipax.VoiceInk"
-    #endif
+    private let service = "com.prakashjoshipax.VoiceInk.Local"
+    private let defaults = UserDefaults.standard
+    private let legacyLocalPrefix = "LocalKeychain_"
 
     private init() {}
 
@@ -158,13 +154,10 @@ final class KeychainService {
         }
 
         if status == errSecItemNotFound {
-            #if LOCAL_BUILD
-                if let legacyData = defaults.data(forKey: legacyLocalPrefix + key) {
-                    _ = save(data: legacyData, forKey: key, syncable: false)
-                    return .value(legacyData)
-                }
-            #endif
-
+            if let legacyData = defaults.data(forKey: legacyLocalPrefix + key) {
+                _ = save(data: legacyData, forKey: key, syncable: false)
+                return .value(legacyData)
+            }
             return .notFound
         }
 
@@ -205,11 +198,7 @@ final class KeychainService {
         case errSecSuccess:
             return true
         case errSecItemNotFound:
-            #if LOCAL_BUILD
-                return defaults.data(forKey: legacyLocalPrefix + key) != nil
-            #else
-                return false
-            #endif
+            return defaults.data(forKey: legacyLocalPrefix + key) != nil
         default:
             logger.error(
                 "Failed to check keychain item for key: \(key, privacy: .public), status: \(status, privacy: .public)"
@@ -222,35 +211,19 @@ final class KeychainService {
 
     /// Creates a base Keychain query.
     private func baseQuery(forKey key: String, syncable: Bool) -> [String: Any] {
-        var query: [String: Any] = [
+        return [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: key,
         ]
-
-        #if !LOCAL_BUILD
-            query[kSecUseDataProtectionKeychain as String] = true
-
-            if syncable {
-                query[kSecAttrSynchronizable as String] = kCFBooleanTrue
-            }
-        #endif
-
-        return query
     }
 
     private func applyAccessibility(_ accessibility: Accessibility?, to attributes: inout [String: Any]) {
-        #if !LOCAL_BUILD
-            if let accessibility {
-                attributes[kSecAttrAccessible as String] = accessibility.value
-            }
-        #endif
+        // Not needed for local login Keychain
     }
 
     // Removes the old local UserDefaults copy after secure storage succeeds or the credential is deleted.
     private func removeLegacyLocalFallback(forKey key: String) {
-        #if LOCAL_BUILD
-            defaults.removeObject(forKey: legacyLocalPrefix + key)
-        #endif
+        defaults.removeObject(forKey: legacyLocalPrefix + key)
     }
 }
