@@ -1,6 +1,7 @@
 name: Build VoiceInk macOS
 
 on:
+  push:
   workflow_dispatch:
 
 jobs:
